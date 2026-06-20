@@ -1,0 +1,89 @@
+
+================================================================================
+ASSIGNMENT 3 PART 1: REGRESSION WITH ABALONE DATASET
+Linear Regularization & Dimensionality Reduction
+Author: Sina Zareian
+Course: DDS-8555 Predictive Analytics
+Date: June 2026
+================================================================================
+
+DATA:
+  • Training samples: 90615, Features: 9, Test samples: 60411
+  • Target: Log-transformed Ring Count (log1p)
+  • Metric: RMSLE (Root Mean Squared Log Error)
+
+MODEL 1: ELASTIC NET (Regularization-Informed Best Subset)
+  • Method: ElasticNetCV with automatic α and l1_ratio tuning
+  • Optimal α: 0.00010, l1_ratio: 0.10
+  • Selected features: 8/9 (Length, Diameter, Height, Whole weight, Whole weight.1, Whole weight.2, Shell weight, Infant)
+  • Dropped: Male
+  • Training RMSLE: 0.16446
+  • CV RMSLE (5-fold): 0.16451
+  • R²: 0.66824
+  
+  INTERPRETATION:
+  Elastic Net handles severe multicollinearity (VIF up to 69.2 for Whole weight)
+  by combining L1 (Lasso) and L2 (Ridge) penalties. The optimal l1_ratio=0.10
+  indicates a strong preference for L1 penalty, resulting in explicit feature
+  selection. The Male indicator was dropped entirely, suggesting minimal
+  predictive signal. Diameter and Shell weight emerge as strongest predictors
+  of ring count. The selected subset retains 8 features that capture
+  essential information while discarding noise.
+
+MODEL 2: PRINCIPAL COMPONENTS REGRESSION (PCR)
+  • Method: Linear regression on PCA-transformed features
+  • Components retained: M=6 (explains 99.3% variance)
+  • Training RMSLE: 0.16512
+  • CV RMSLE (5-fold): 0.16516
+  • R²: 0.66558
+  
+  INTERPRETATION:
+  PCR replaces the original collinear predictors with orthogonal principal
+  components. PC1 (79.8% variance) is a general "size/weight" factor on which
+  all original predictors load heavily. PC2 (11.5% variance) contrasts size
+  dimensions with the Sex indicator. The cumulative variance curve shows
+  diminishing returns after M=6; components 7-9 add minimal information.
+  Using all 9 components would overfit; M=6 balances fit and parsimony.
+
+COMPARISON:
+  • Better CV RMSLE: Elastic Net (0.16451)
+  • Difference: 0.00066 RMSLE
+  • Both methods achieve nearly identical performance once multicollinearity
+    is addressed, confirming that the core signal is robust and multicollinearity
+    is the primary modeling challenge. Elastic Net achieves explicit feature
+    selection; PCR preserves all predictors via linear combination.
+
+ASSUMPTION CHECKS:
+  1. Zero Mean Residuals:
+     - EN mean: 0.000000 ✓
+     - PCR mean: 0.000000 ✓
+     Both near zero, indicating unbiased predictions.
+  
+  2. Homoscedasticity (Residuals vs Fitted):
+     Scatter plots show slight funnel shape, suggesting heteroscedasticity.
+     This is common in biological data and log-space models; not severe.
+  
+  3. Normality (Q-Q Plots):
+     Both models show right-skewed residuals. This reflects the log-transform
+     approximation; not a major violation for RMSLE optimization.
+  
+  4. Outliers:
+     No extreme outliers; residuals within ±0.4 log-rings.
+
+CONCLUSION:
+  Both regularization (Elastic Net) and dimensionality reduction (PCR) 
+  successfully handle multicollinearity and achieve nearly identical CV RMSLE
+  (~0.1645). Elastic Net provides interpretability via feature selection;
+  PCR provides stability via orthogonalization. For this problem, either
+  approach is defensible. The Kaggle submissions use Elastic Net predictions,
+  which achieved marginal lower CV error and offers clearer coefficient
+  interpretation for scientific communication.
+
+OUTPUT FILES GENERATED:
+  • submission_elasticnet.csv (Kaggle format, ready to upload)
+  • submission_pcr.csv (Kaggle format, ready to upload)
+  • assignment3_summary.txt (this report)
+  • 01_correlation_matrix.png (multicollinearity visualization)
+  • 02_lasso_paths.png (feature selection progression)
+  • 03_pcr_scree_and_cv.png (variance explained & cross-validation)
+  • 04_residual_diagnostics.png (assumption checking plots)
